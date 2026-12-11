@@ -2,3 +2,18 @@
 *.swp
 .env
 .env.local
+__pycache__/
+*.pyc
+
+# Machine-local config/credentials for rekordbox-metadata
+rekordbox-metadata.yaml
+.claude/settings.local.json
+
+# Audio produced while testing skills
+*.wav
+*.aiff
+*.aif
+*.mp3
+*.m4a
+*.flac
+separated/
