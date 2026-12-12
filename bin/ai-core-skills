@@ -1,29 +1,45 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+ALL_TARGETS="claude cursor codex antigravity"
+
 usage() {
   cat <<'EOF'
 Usage: ai-core-skills <command> [options]
 
 Commands:
-  install     Copy or symlink skills to a tool-specific location
+  install     Copy or symlink skills into an agent's skills directory
   list        Print skill names in this repository
-  validate    Run scripts/validate-skills.sh
+  validate    Lint skills (frontmatter + vendored shared code)
+  test        Run every skill's offline self-check script
 
 Install options:
-  --target <name>     cursor | cursor-project | claude | claude-project | codex | all
-  --dest <path>       Override default destination
-  --project-root <p>  Required for *-project targets (defaults to cwd)
-  --link              Symlink instead of copy (when dest is writable)
+  --target <name>     claude | cursor | codex | antigravity | gemini | all
+                      claude-project | cursor-project | agents-project
+  --dest <path>       Override the destination base directory
+  --project-root <p>  Repo for *-project targets (default: cwd)
+  --only <a,b,...>    Install just these skills (default: all)
+  --link              Symlink each skill to this clone (git pull = updated skills)
   --dry-run           Print actions without writing
+
+Targets (one folder per skill, other skills in the destination are left alone):
+  claude          ~/.claude/skills/<name>            Claude Code (CLI, desktop, IDE)
+  cursor          ~/.cursor/skills/<name>            Cursor
+  codex           ~/.agents/skills/<name>            OpenAI Codex (also the open Agent Skills path)
+  antigravity     ~/.gemini/config/skills/<name>     Google Antigravity (App + CLI)
+  gemini          ~/.gemini/skills/<name>            Gemini CLI / Antigravity CLI
+  all             claude + cursor + codex + antigravity
+  claude-project  <repo>/.claude/skills/<name>
+  cursor-project  <repo>/.cursor/skills/<name>
+  agents-project  <repo>/.agents/skills/<name>       Codex + Antigravity workspace skills
 
 Environment:
   AI_CORE_SKILLS_ROOT   Repository root containing skills/ (auto-detected from script location)
 
 Examples:
-  ai-core-skills install --target cursor
-  ai-core-skills install --target claude --link
-  ai-core-skills install --target cursor-project --project-root .
+  ai-core-skills install --target all --link
+  ai-core-skills install --target claude --only track-downloader,vocals
+  ai-core-skills install --target agents-project --project-root ~/Projects/my-app
   ai-core-skills install --target all --dry-run
 EOF
 }
@@ -40,23 +56,24 @@ resolve_root() {
 
 default_dest() {
   local target="$1"
-  local project_root="${2:-}"
+  local project_root="$2"
   case "$target" in
+    claude) echo "${HOME}/.claude/skills" ;;
     cursor) echo "${HOME}/.cursor/skills" ;;
+    codex) echo "${HOME}/.agents/skills" ;;
+    antigravity) echo "${HOME}/.gemini/config/skills" ;;
+    gemini) echo "${HOME}/.gemini/skills" ;;
+    claude-project) echo "${project_root}/.claude/skills" ;;
     cursor-project) echo "${project_root}/.cursor/skills" ;;
-    claude) echo "${HOME}/.claude/skills/ai-core" ;;
-    claude-project) echo "${project_root}/.claude/skills/ai-core" ;;
-    codex) echo "${HOME}/.codex/skills/ai-core" ;;
-    *) echo "unknown target: $target" >&2; exit 1 ;;
+    agents-project) echo "${project_root}/.agents/skills" ;;
+    *) echo "error: unknown target '$target'" >&2; exit 1 ;;
   esac
 }
 
-install_one() {
-  local target="$1"
-  local dest="$2"
-  local link="${3:-0}"
-  local dry="${4:-0}"
-  local root="$5"
+# Install each repo skill into its own directory under dest_base, without touching
+# unrelated skills that already live there.
+install_skills() {
+  local target="$1" dest_base="$2" link="$3" dry="$4" root="$5" only="$6"
   local src="${root}/skills"
 
   if [[ ! -d "$src" ]]; then
@@ -64,83 +81,51 @@ install_one() {
     exit 1
   fi
 
-  echo "[$target] $src -> $dest"
-
-  if [[ "$dry" == "1" ]]; then
-    return 0
-  fi
-
-  mkdir -p "$(dirname "$dest")"
-  if [[ "$link" == "1" ]]; then
-    if [[ -e "$dest" || -L "$dest" ]]; then
-      rm -rf "$dest"
-    fi
-    ln -s "$src" "$dest"
-  elif command -v rsync >/dev/null 2>&1; then
-    mkdir -p "$dest"
-    rsync -a --delete "${src}/" "${dest}/"
-  else
-    rm -rf "$dest"
-    mkdir -p "$dest"
-    cp -a "${src}/." "${dest}/"
-  fi
-}
-
-# Cursor discovers ~/.cursor/skills/<name>/ and <repo>/.cursor/skills/<name>/.
-# Install each repo skill into its own directory without deleting unrelated skills.
-install_cursor_skills() {
-  local target="$1"
-  local dest_base="$2"
-  local link="${3:-0}"
-  local dry="${4:-0}"
-  local root="$5"
-  local src="${root}/skills"
-
-  if [[ ! -d "$src" ]]; then
-    echo "error: skills directory not found at $src" >&2
-    exit 1
+  # Older versions of this script nested everything under <base>/ai-core/, which
+  # Claude Code and Codex do not discover. Point it out so it can be removed.
+  if [[ -e "${dest_base}/ai-core" ]]; then
+    echo "[$target] note: ${dest_base}/ai-core is from an old install layout; safe to delete" >&2
   fi
 
   local skill_dir name skill_dest
   for skill_dir in "${src}"/*; do
-    [[ -d "$skill_dir" ]] || continue
+    [[ -f "${skill_dir}/SKILL.md" ]] || continue
     name="$(basename "$skill_dir")"
-    skill_dest="${dest_base}/${name}"
-    echo "[$target] ${skill_dir} -> ${skill_dest}"
-
-    if [[ "$dry" == "1" ]]; then
+    if [[ -n "$only" && ",${only}," != *",${name},"* ]]; then
       continue
     fi
+    skill_dest="${dest_base}/${name}"
+    echo "[$target] ${name} -> ${skill_dest}$([[ "$link" == "1" ]] && echo " (link)")"
+
+    [[ "$dry" == "1" ]] && continue
 
     mkdir -p "$dest_base"
+    if [[ -e "$skill_dest" || -L "$skill_dest" ]]; then
+      rm -rf "$skill_dest"
+    fi
     if [[ "$link" == "1" ]]; then
-      if [[ -e "$skill_dest" || -L "$skill_dest" ]]; then
-        rm -rf "$skill_dest"
-      fi
       ln -s "$skill_dir" "$skill_dest"
     elif command -v rsync >/dev/null 2>&1; then
       mkdir -p "$skill_dest"
-      rsync -a --delete "${skill_dir}/" "${skill_dest}/"
+      rsync -a --exclude __pycache__ --exclude '*.pyc' --exclude .DS_Store "${skill_dir}/" "${skill_dest}/"
     else
-      rm -rf "$skill_dest"
       mkdir -p "$skill_dest"
-      cp -a "${skill_dir}/." "${skill_dest}/"
+      cp -R "${skill_dir}/." "${skill_dest}/"
     fi
   done
 }
 
 cmd_install() {
-  local target="cursor"
-  local dest=""
-  local project_root="$(pwd)"
-  local link=0
-  local dry=0
+  local target="" dest="" project_root
+  project_root="$(pwd)"
+  local link=0 dry=0 only=""
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --target) target="$2"; shift 2 ;;
       --dest) dest="$2"; shift 2 ;;
-      --project-root) project_root="$2"; shift 2 ;;
+      --project-root) project_root="$(cd "$2" && pwd)"; shift 2 ;;
+      --only) only="$2"; shift 2 ;;
       --link) link=1; shift ;;
       --dry-run) dry=1; shift ;;
       -h|--help) usage; exit 0 ;;
@@ -148,59 +133,50 @@ cmd_install() {
     esac
   done
 
+  if [[ -z "$target" ]]; then
+    echo "error: --target is required" >&2
+    usage
+    exit 1
+  fi
+
   local root
   root="$(resolve_root)"
 
-  install_targets() {
-    local t="$1"
-    local d
-    if [[ -n "$dest" ]]; then
-      d="$dest"
-    else
-      d="$(default_dest "$t" "$project_root")"
-    fi
-    case "$t" in
-      cursor|cursor-project)
-        install_cursor_skills "$t" "$d" "$link" "$dry" "$root"
-        ;;
-      *)
-        install_one "$t" "$d" "$link" "$dry" "$root"
-        ;;
-    esac
-  }
-
-  case "$target" in
-    all)
-      for t in cursor claude codex; do
-        install_targets "$t"
-      done
-      ;;
-    cursor-project|claude-project)
-      if [[ -z "$project_root" ]]; then
-        echo "error: --project-root required for $target" >&2
+  if [[ -n "$only" ]]; then
+    local s
+    for s in ${only//,/ }; do
+      if [[ ! -f "${root}/skills/${s}/SKILL.md" ]]; then
+        echo "error: no skill named '$s' (see: ai-core-skills list)" >&2
         exit 1
       fi
-      install_targets "$target"
-      ;;
-    cursor|claude|codex)
-      install_targets "$target"
-      ;;
-    *)
-      echo "error: unknown target '$target'" >&2
-      usage
+    done
+  fi
+
+  local targets t
+  if [[ "$target" == "all" ]]; then
+    targets="$ALL_TARGETS"
+    if [[ -n "$dest" ]]; then
+      echo "error: --dest cannot be combined with --target all" >&2
       exit 1
-      ;;
-  esac
+    fi
+  else
+    targets="$target"
+  fi
+
+  for t in $targets; do
+    install_skills "$t" "${dest:-$(default_dest "$t" "$project_root")}" "$link" "$dry" "$root" "$only"
+  done
+
+  if [[ "$dry" != "1" ]]; then
+    echo "done. Restart your agent (or open a new chat) so it picks up the skills."
+  fi
 }
 
 cmd_list() {
-  local root
+  local root d
   root="$(resolve_root)"
-  local d name
   for d in "${root}/skills"/*; do
-    [[ -d "$d" ]] || continue
-    name="$(basename "$d")"
-    echo "$name"
+    [[ -f "${d}/SKILL.md" ]] && basename "$d"
   done | sort
 }
 
@@ -210,6 +186,20 @@ cmd_validate() {
   exec "${root}/scripts/validate-skills.sh" "$root"
 }
 
+cmd_test() {
+  local root t failed=0
+  root="$(resolve_root)"
+  while IFS= read -r t; do
+    if (cd "${TMPDIR:-/tmp}" && PYTHONDONTWRITEBYTECODE=1 python3 "$t" >/dev/null 2>&1); then
+      echo "PASS ${t#"$root"/}"
+    else
+      echo "FAIL ${t#"$root"/}  (run: python3 $t)"
+      failed=1
+    fi
+  done < <(find "${root}/skills" -path '*/scripts/test_*.py' | sort)
+  exit "$failed"
+}
+
 main() {
   local cmd="${1:-}"
   shift || true
@@ -217,6 +207,7 @@ main() {
     install) cmd_install "$@" ;;
     list) cmd_list ;;
     validate) cmd_validate ;;
+    test) cmd_test ;;
     -h|--help|"") usage ;;
     *) echo "unknown command: $cmd" >&2; usage; exit 1 ;;
   esac

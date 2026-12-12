@@ -1,31 +1,42 @@
 # Install targets
 
-`bin/ai-core-skills install` copies or symlinks the repository `skills/` tree into tool-specific locations.
+`bin/ai-core-skills install --target <t>` copies (or with `--link`, symlinks) each skill
+into `<destination>/<skill-name>/`. Other skills already in the destination are left alone;
+re-running refreshes only this repo's skills.
 
-| Target | Default destination | Override |
+| Target | Agent | Default destination |
 | --- | --- | --- |
-| `cursor` | `~/.cursor/skills/<skill-name>/` (one dir per skill) | `--dest` (base directory; default `~/.cursor/skills`) |
-| `cursor-project` | `<repo>/.cursor/skills/<skill-name>/` | `--dest`, requires `--project-root` |
-| `claude` | `~/.claude/skills/ai-core` | `--dest` |
-| `claude-project` | `<repo>/.claude/skills/ai-core` | `--dest`, requires `--project-root` |
-| `codex` | `~/.codex/skills/ai-core` | `--dest` |
-| `all` | All user-level targets above | `--dest` ignored |
+| `claude` | Claude Code (CLI, desktop, IDE extensions) | `~/.claude/skills/` |
+| `cursor` | Cursor | `~/.cursor/skills/` |
+| `codex` | OpenAI Codex (CLI, IDE, app) | `~/.agents/skills/` |
+| `antigravity` | Google Antigravity App + CLI | `~/.gemini/config/skills/` |
+| `gemini` | Gemini CLI / Antigravity CLI | `~/.gemini/skills/` |
+| `all` | claude + cursor + codex + antigravity | each of the above |
+| `claude-project` | Claude Code, one repo | `<project-root>/.claude/skills/` |
+| `cursor-project` | Cursor, one repo | `<project-root>/.cursor/skills/` |
+| `agents-project` | Codex + Antigravity, one repo | `<project-root>/.agents/skills/` |
 
-## Environment variables
+Options:
 
-| Variable | Purpose |
+| Option | Purpose |
 | --- | --- |
-| `AI_CORE_SKILLS_ROOT` | Override auto-detected repo root (directory containing `skills/`) |
-| `CLAUDE_CODE Skills` | Claude Code also discovers `.claude/skills/` relative to the project; see [Claude Code skills](https://docs.anthropic.com/en/docs/claude-code/skills) |
+| `--only a,b` | Install just these skills |
+| `--link` | Symlink to this clone, so `git pull` updates installed skills |
+| `--dest <dir>` | Override the destination base (not with `all`) |
+| `--project-root <dir>` | Repo for `*-project` targets (default: cwd) |
+| `--dry-run` | Print what would happen |
 
-## Idempotency
+`AI_CORE_SKILLS_ROOT` overrides the auto-detected repo root.
 
-For **cursor** and **cursor-project**, each skill syncs into its own subdirectory under the destination base. Re-running install refreshes only ai-core skill folders; other entries under `~/.cursor/skills/` are left untouched.
+## Notes
 
-For **claude** and **codex**, the whole `skills/` tree is mirrored to a single destination directory (`rsync -a --delete` when available, otherwise `cp -R`).
+- **Older Antigravity IDE builds** read `~/.gemini/antigravity/skills/`; use
+  `--target antigravity --dest ~/.gemini/antigravity/skills` there.
+- **Older installs** of this repo put skills under `<dest>/ai-core/`, which Claude
+  Code and Codex don't discover. The installer flags that folder; delete it.
+- **Windows**: `--link` and the in-repo `.claude/.cursor/.agents` symlinks need
+  symlink support; use copy mode. The music skills are macOS-only anyway.
+- Project-scoped installs: commit the skills folder if the team should share them,
+  otherwise gitignore it and document the install command.
 
-See [cursor.md](cursor.md) for Cursor-specific setup on a Mac or Cloud Agent machine.
-
-## Web apps
-
-Use the **web-app** skill and `skills/web-app/scripts/scaffold.sh` to create new Next.js projects; see the repository [README](../README.md).
+See [cursor.md](cursor.md) for Cursor-specific notes.

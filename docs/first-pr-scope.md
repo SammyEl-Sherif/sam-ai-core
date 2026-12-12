@@ -1,12 +1,8 @@
 # Scope
 
-This repository is a **skill store** focused on scaffolding and building web applications.
-
-## Current skills
-
-| Skill | Purpose |
-| --- | --- |
-| `web-app` | Greenfield Next.js + Supabase apps from a product description |
+This repository is a **skill store**: portable agent skills for building web apps and for
+music / DJ-library work, installable into Claude Code, Cursor, Codex, Antigravity, and the
+Gemini CLI. The current skill list lives in the [README](../README.md#skills).
 
 ## Templates
 
@@ -18,4 +14,3 @@ This repository is a **skill store** focused on scaffolding and building web app
 
 - Hosted board / PM integrations
 - Bundled MCP servers
-- Automated tests beyond `scripts/validate-skills.sh`

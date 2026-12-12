@@ -38,12 +38,8 @@ To pin skills in one application repo (for teammates or Cloud Agents):
 
 Commit `.cursor/skills/` only if your team wants skills vendored in git; otherwise add `.cursor/skills/` to that repo’s `.gitignore` and document the install command in the app README.
 
-## Notion MCP
-
-Skills such as **notion-task** expect the Notion MCP server connected in Cursor (Settings → MCP). Authenticate once per machine. If property names on your tasks database differ from the defaults, set overrides in `.ai-core/notion-task.env` in the target repo (see `skills/notion-task/references/tracker-properties.md`).
-
 ## Verify
 
-1. `./bin/ai-core-skills list` — should print skill names (including `notion-task` after install).
+1. `./bin/ai-core-skills list` — should print skill names.
 2. Open Cursor Agent in any project; start a chat and ask to use a skill by name (e.g. “follow the board skill”).
 3. Optional: `ls ~/.cursor/skills` — one directory per installed skill.
