@@ -119,7 +119,9 @@ python3 scripts/apply_wavs.py manifest.json                  # dry run
 python3 scripts/apply_wavs.py manifest.json --apply [--mode append]
 ```
 
-The dry run refuses if a WAV is missing or the playlist changed since step 2.
+Show the user the dry run and get their **explicit go-ahead** on those exact
+changes before `--apply`. The dry run refuses if a WAV is missing or the
+playlist changed since step 2.
 If the playlist changed, run step 2 again. On `--apply` it:
 1. refuses if rekordbox is running
 2. copies `master.db` into `rekordbox-db-backups/` beside it (kept forever)
@@ -141,8 +143,11 @@ Tell the user:
 
 ## Guardrails
 
+- `master.db` is encrypted SQLCipher: open it only through `pyrekordbox` (the
+  scripts do), never plain `sqlite3`.
 - Read-only until step 7. Only `apply_wavs.py --apply` writes the database, and
-  only with rekordbox closed and a fresh backup taken.
+  only with rekordbox closed, a fresh backup taken, and the user's explicit
+  confirmation of the dry run.
 - Never download a suggestion, or anything else, the user hasn't seen.
 - Never touches other playlists, cue points, beat grids, or the streaming
   tracks' collection entries. Never deletes or overwrites audio files.

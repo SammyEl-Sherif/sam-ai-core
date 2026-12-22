@@ -92,11 +92,14 @@ pip3 install demucs --break-system-packages                # vocals
 | `scripts/validate-skills.sh` | Frontmatter lint + shared-code drift check |
 | `scripts/sync-shared.sh` | Copy `shared/` into the skills that use it |
 | `templates/web-app/` | Next.js + Supabase scaffold overlay |
-| `AGENTS.md` | Guidance for agents working on this repo |
+| `_templates/skill/` | Blank skill to copy when adding one |
+| `AGENTS.md` | Entry point for agents working on this repo (`CLAUDE.md`, `GEMINI.md` point to it) |
+
+Why it's shaped this way: [docs/structure.md](docs/structure.md).
 
 ## Contributing
 
-See [AGENTS.md](AGENTS.md). In short: add `skills/<kebab-name>/SKILL.md` (`name` = directory, trigger-rich `description` ≤ 1024 chars), keep the skill self-contained, then:
+See [skills/CONTEXT.md](skills/CONTEXT.md). In short: copy `_templates/skill/` to `skills/<kebab-name>/` (`name` = directory, trigger-rich `description` ≤ 1024 chars), keep the skill self-contained, then:
 
 ```bash
 ./bin/ai-core-skills validate && ./bin/ai-core-skills test
