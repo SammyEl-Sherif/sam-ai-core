@@ -1,69 +1,44 @@
-# AGENTS.md
+# sam-ai-core - agent skill store
 
-Guidance for AI agents (Claude Code, Cursor, Codex, Antigravity, Gemini CLI, …)
-working in this repo. `CLAUDE.md` points here.
+A store of agent skills in the open Agent Skills format. What leaves it: skill folders
+that `bin/ai-core-skills install` copies or symlinks into an agent's skills directory.
+`CLAUDE.md` and `GEMINI.md` point here; user-facing docs are in [README.md](README.md).
 
-## What this repo is
+When a user's request matches a skill's `description`, load that skill's `SKILL.md` and
+follow it; each skill's own docs are authoritative for its workflow and guardrails.
+`.claude/skills`, `.cursor/skills` and `.agents/skills` are symlinks to `skills/`.
 
-A store of agent skills in the open Agent Skills format (`skills/<name>/SKILL.md`).
-People clone it and run `bin/ai-core-skills install` to copy or symlink the skills
-into their agent's skills directory. See [README.md](README.md) for the user-facing
-list and install targets.
+## Where things live
 
-When a user's request matches a skill's `description`, load that skill's
-`SKILL.md` and follow it; the skill's own docs are authoritative for its workflow
-and guardrails. `.claude/skills`, `.cursor/skills`, and `.agents/skills` are
-symlinks to `skills/`, so skills are discoverable when an agent runs inside this repo.
+| Path | What it holds |
+|---|---|
+| `skills/<name>/` | the shelf: one skill per folder; shape and rules in [skills/CONTEXT.md](skills/CONTEXT.md) |
+| `_templates/skill/` | the stamp: a new skill starts as a copy of this |
+| `schemas/` | factory: the `SKILL.md` frontmatter contract |
+| `shared/` | factory: canonical code vendored into skills; rules in [shared/CONTEXT.md](shared/CONTEXT.md) |
+| `templates/web-app/` | factory: app overlay used by the `web-app` skill's `scaffold.sh` |
+| `bin/ai-core-skills` | install / list / validate / test |
+| `scripts/` | repo tools `bin/` calls: `validate-skills.sh`, `sync-shared.sh` |
+| `docs/` | human docs: install targets, Cursor, scope, [structure](docs/structure.md) |
 
-## Rules for skills
+## Route by task
 
-- **Self-contained.** An installed skill is copied alone into e.g.
-  `~/.claude/skills/<name>/`, so it may only reference files inside its own
-  folder, plus sibling skills by name via `Path(__file__).resolve().parents[2] / "<skill>"`
-  (all skills are installed together; `rekordbox-stream-to-wav` calls
-  `track-downloader` this way).
-- **Paths in SKILL.md are relative to the skill folder** (`python3 scripts/foo.py`).
-  Scripts must run from any working directory: resolve sibling files from `__file__`.
-- **Frontmatter**: `name` equals the directory name (kebab-case); `description` says
-  what it does and when to use it, with example user phrasings, **≤ 1024 chars**.
-- Every skill has a `README.md` for humans: what it does, prerequisites, usage, safety.
-- Logic worth testing gets an offline `scripts/test_*.py` (no network, no database).
-  `bin/ai-core-skills test` runs them all.
+| If | Go to | Then stop at |
+|---|---|---|
+| using a skill | `skills/<name>/SKILL.md` | that skill's own checks |
+| using or editing any rekordbox skill | first [rekordbox safety](shared/CONTEXT.md#rekordbox-safety-applies-to-every-rekordbox-skill), then its `SKILL.md` | no DB write without rekordbox closed, a backup, and the user confirming the exact changes |
+| adding or editing a skill | [skills/CONTEXT.md](skills/CONTEXT.md) | `validate` + `test` pass |
+| editing rekordbox shared code | [shared/CONTEXT.md](shared/CONTEXT.md) | `validate` passes (no drift) |
+| changing install targets | `bin/ai-core-skills`, [docs/install-targets.md](docs/install-targets.md) | `install --target all --dry-run` looks right |
+| asked what skills exist | `./bin/ai-core-skills list` | report its output |
+| asked why the layout is shaped this way | [docs/structure.md](docs/structure.md) | |
 
-## Shared code
+## Checks
 
-`shared/rekordbox/` (`rb_common.py`, `resolve_playlist.py`, `apply_core.py`,
-`references/data-model.md`) is the canonical copy of code used by several rekordbox
-skills. `scripts/sync-shared.sh` vendors it into each consumer as
-`skills/<name>/scripts/rbshared/`; scripts import it with:
-
-```python
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent / "rbshared"))
-from rb_common import get_db, track_facts  # etc.
+```sh
+./bin/ai-core-skills validate   # frontmatter + shared-code drift
+./bin/ai-core-skills test       # every skills/*/scripts/test_*.py, offline
 ```
-
-**Edit only `shared/rekordbox/`, then run `scripts/sync-shared.sh`.** Never edit a
-`scripts/rbshared/` copy; `validate` fails if any copy drifts. A new skill opts in
-just by referencing `rbshared` in a script and running the sync.
-
-## rekordbox safety (applies to every rekordbox skill)
-
-- `master.db` is encrypted SQLCipher: always open it through `pyrekordbox`, never `sqlite3`.
-- Reading is fine with rekordbox open. Writing requires rekordbox **closed**, a
-  backup first, and explicit user confirmation of the exact changes.
-
-## Adding a skill
-
-1. Create `skills/<name>/` with `SKILL.md`, `README.md`, and `scripts/` / `references/` as needed.
-2. Add it to the skills table in `README.md`.
-3. Run:
-
-   ```sh
-   ./bin/ai-core-skills validate
-   ./bin/ai-core-skills test
-   ```
 
 ## Commits
 

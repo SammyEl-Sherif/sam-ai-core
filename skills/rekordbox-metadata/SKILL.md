@@ -188,7 +188,9 @@ to Reload Tag it again so rekordbox shows the restored values.
   genre, year, isrc) of approved rows.
 - Never delete, move, or rename files. Never touch audio content. Never touch
   the rekordbox database, cues, grids, playlists, ratings, or My Tags —
-  **direct DB editing is deliberately not implemented in v1.**
+  **direct DB editing is deliberately not implemented in v1.** Read the
+  database only through `pyrekordbox` (it's encrypted SQLCipher), never plain
+  `sqlite3`.
 - Never apply low-confidence or unapproved matches; never treat a title-only
   match as definitive; never auto-pick the first result.
 - Never blank an existing tag; existing non-empty values change only via an

@@ -117,7 +117,8 @@ count should be unchanged. Report the result; if stragglers remain, list them.
 
 ## Guardrails
 
-- **Never writes the rekordbox database** — no exceptions. Re-pointing tracks
+- **Never writes the rekordbox database** — no exceptions. Read it only through
+  `pyrekordbox` (it's encrypted SQLCipher), never plain `sqlite3`. Re-pointing tracks
   is done by the user inside rekordbox (Step 4).
 - **Never renames, overwrites, or deletes a file.** Moves only, original
   basenames kept; an occupied target path skips that move and reports it.

@@ -14,4 +14,4 @@ Optional keys (ignored by validation unless noted):
 - `metadata`: free-form map for target-specific hints
 - `environments`: list such as `cloud`, `local`
 
-The Markdown body follows the frontmatter. Keep skills self-contained: installs copy each skill folder on its own, so reference only files inside it (paths relative to the skill folder). Shared code is vendored via `scripts/sync-shared.sh`; see [AGENTS.md](../AGENTS.md).
+The Markdown body follows the frontmatter. Keep skills self-contained: installs copy each skill folder on its own, so reference only files inside it (paths relative to the skill folder). Shared code is vendored via `scripts/sync-shared.sh`; see [shared/CONTEXT.md](../shared/CONTEXT.md). The full skill shape and rules: [skills/CONTEXT.md](../skills/CONTEXT.md).

@@ -41,5 +41,5 @@ Commit `.cursor/skills/` only if your team wants skills vendored in git; otherwi
 ## Verify
 
 1. `./bin/ai-core-skills list` — should print skill names.
-2. Open Cursor Agent in any project; start a chat and ask to use a skill by name (e.g. “follow the board skill”).
+2. Open Cursor Agent in any project; start a chat and ask to use a skill by name (e.g. “use the track-downloader skill”).
 3. Optional: `ls ~/.cursor/skills` — one directory per installed skill.
