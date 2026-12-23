@@ -220,6 +220,20 @@ one) → **existing design system** → this list.
 6. Existing design system present (including a platform system the product has
    adopted): use its tokens and components; propose additions, do not fork it.
 
+#### Selects, dropdowns and popovers
+
+Always use a custom select, dropdown or popover for in-app choices and floating
+panels. Reuse the repository’s existing components. If one is missing, build a
+shared component from the same typography, spacing, borders, colors and focus
+styles. Style the trigger and the open surface, including hover, focus, selected,
+disabled and empty states. Avoid unstyled platform menus and default accent colors.
+
+Preserve accessible names, values and selection state. Support keyboard navigation,
+Enter to choose, Escape to dismiss, outside clicks and focus return. Keep long
+lists scrollable and panels inside the window. Verify open and closed states at
+the smallest and largest supported sizes. Keep OS-owned dialogs and menu bars
+under platform control.
+
 ### 5.6 Quality floor
 
 | Check | Bar |
@@ -397,6 +411,9 @@ components consume tokens only. Meet the quality floor: contrast 4.5:1 text / 3:
 visible keyboard focus, keyboard operable, every size class, OS/browser reduce-motion and
 text-size settings, empty/long/error states.
 
+Use custom selects, dropdowns and popovers styled to match the repository. Test keyboard
+operation, dismissal, focus return and open states near window edges.
+
 Verify visually: run the app, screenshot each size class (web: ~1440 and ~390; desktop:
 min, default, large window) plus key states, look at them, critique, fix, repeat. Hand
 back: final plan, screenshot paths, section 7 checklist with pass/fail/n.a., token
@@ -417,6 +434,8 @@ The orchestrator accepts UI work only when every item passes or is justified n.a
       under 80 characters.
 - [ ] Palette has a dominant color and one sharp accent; tokens in one layer (CSS
       variables or the platform theme); no hardcoded colors in components.
+- [ ] In-app selects, dropdowns and popovers use shared custom controls. Verify the
+      trigger and open panel, keyboard behavior and viewport edges.
 - [ ] One orchestrated motion moment at most; cheap properties (web: `transform`/`opacity`);
       the reduce-motion setting honored.
 - [ ] Contrast: text ≥ 4.5:1 (large ≥ 3:1), UI/graphics ≥ 3:1; ratios listed.
