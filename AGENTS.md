@@ -30,6 +30,7 @@ follow it; each skill's own docs are authoritative for its workflow and guardrai
 | adding or editing a skill | [skills/CONTEXT.md](skills/CONTEXT.md) | `validate` + `test` pass |
 | editing rekordbox shared code | [shared/CONTEXT.md](shared/CONTEXT.md) | `validate` passes (no drift) |
 | changing install targets | `bin/ai-core-skills`, [docs/install-targets.md](docs/install-targets.md) | `install --target all --dry-run` looks right |
+| building, restyling or delegating any UI (web, desktop, native) | [docs/specs/frontend-design.md](docs/specs/frontend-design.md); an existing design system and the user's brief win | its acceptance checklist (section 7) |
 | asked what skills exist | `./bin/ai-core-skills list` | report its output |
 | asked why the layout is shaped this way | [docs/structure.md](docs/structure.md) | |
 
